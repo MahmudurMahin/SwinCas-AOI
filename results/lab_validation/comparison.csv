@@ -1,0 +1,4 @@
+model,AP50_percent,AP75_percent,mAP_50_95_percent,AP_small_50_95_percent,AP_medium_50_95_percent,AP_large_50_95_percent,mAP_50_90_percent,AP_small_50_90_percent,AP_medium_50_90_percent,AP_large_50_90_percent
+swin,86.4023,53.8691,51.2442,44.0865,57.2560,60.8832,56.8580,48.9643,63.5586,67.2159
+convnextv2,84.7093,50.1756,49.6479,40.6088,55.9750,67.3830,55.0655,45.1160,62.0987,74.3973
+ensemble,87.5674,54.1118,52.1959,45.1463,59.4291,66.2658,57.8973,50.1557,65.9498,73.1600
