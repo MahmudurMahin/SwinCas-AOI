@@ -1,6 +1,6 @@
 auto_scale_lr = dict(base_batch_size=16, enable=False)
 backend_args = None
-data_root = '/home/navin/Sachin/Semiconductor_Packaging/DsPCBSD+/Data_COCO/'
+data_root = './Data_COCO/'
 dataset_type = 'CocoDataset'
 default_hooks = dict(
     checkpoint=dict(
@@ -269,7 +269,7 @@ test_dataloader = dict(
         ann_file='annotations/instances_val2017.json',
         data_prefix=dict(img='val2017/'),
         data_root=
-        '/home/navin/Sachin/Semiconductor_Packaging/DsPCBSD+/Data_COCO/',
+        './Data_COCO/',
         metainfo=dict(
             classes=(
                 'SH',
@@ -306,7 +306,7 @@ test_dataloader = dict(
     sampler=dict(shuffle=False, type='DefaultSampler'))
 test_evaluator = dict(
     ann_file=
-    '/home/navin/Sachin/Semiconductor_Packaging/DsPCBSD+/Data_COCO/annotations/instances_val2017.json',
+    './Data_COCO/annotations/instances_val2017.json',
     classwise=True,
     format_only=False,
     metric='bbox',
@@ -340,7 +340,7 @@ train_dataloader = dict(
         backend_args=None,
         data_prefix=dict(img='train2017/'),
         data_root=
-        '/home/navin/Sachin/Semiconductor_Packaging/DsPCBSD+/Data_COCO/',
+        './Data_COCO/',
         filter_cfg=dict(filter_empty_gt=True, min_size=32),
         metainfo=dict(
             classes=(
@@ -427,7 +427,7 @@ val_dataloader = dict(
         ann_file='annotations/instances_val2017.json',
         data_prefix=dict(img='val2017/'),
         data_root=
-        '/home/navin/Sachin/Semiconductor_Packaging/DsPCBSD+/Data_COCO/',
+        './Data_COCO/',
         metainfo=dict(
             classes=(
                 'SH',
@@ -464,7 +464,7 @@ val_dataloader = dict(
     sampler=dict(shuffle=False, type='DefaultSampler'))
 val_evaluator = dict(
     ann_file=
-    '/home/navin/Sachin/Semiconductor_Packaging/DsPCBSD+/Data_COCO/annotations/instances_val2017.json',
+    './Data_COCO/annotations/instances_val2017.json',
     classwise=True,
     format_only=False,
     metric='bbox',
@@ -479,4 +479,4 @@ visualizer = dict(
     vis_backends=[
         dict(type='LocalVisBackend'),
     ])
-work_dir = '/mnt/Navin_file/mahin_swincas_r194to/paper_training/runs/swin_full48_ct7QGR'
+work_dir = './work_dirs/swin_cascade'

@@ -1,38 +1,59 @@
-from pathlib import Path
-import importlib.util
-import cv2
+"""Evaluate the saved ConvNeXtV2 and Swin checkpoints with WBF."""
+import argparse
 import os
-import glob
+from pathlib import Path
+
+code_dir = Path(__file__).resolve().parent
+repo_root = code_dir.parents[1]
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--data-root", type=Path, default=repo_root / "Data_COCO",
+                    help="Extracted COCO dataset directory (default: Data_COCO in the repository).")
+parser.add_argument("--conv-checkpoint", type=Path, required=True,
+                    help="Path to the trained ConvNeXtV2 checkpoint (lab run: epoch 36).")
+parser.add_argument("--swin-checkpoint", type=Path, required=True,
+                    help="Path to the trained Swin checkpoint (lab run: epoch 39).")
+parser.add_argument("--output-dir", type=Path, required=True,
+                    help="New directory for predictions, heatmaps and evaluation reports.")
+parser.add_argument("--device", default="cuda:0", help="Inference device (default: cuda:0).")
+args = parser.parse_args()
+
+data_root = args.data_root.expanduser().resolve()
+img_dir = str(data_root / "val2017")
+annotation_file = data_root / "annotations" / "instances_val2017.json"
+output_dir = args.output_dir.expanduser().resolve()
+cfg_conv = str(code_dir / "convnextv2_cascade.py")
+ckpt_conv = str(args.conv_checkpoint.expanduser().resolve())
+cfg_swin = str(code_dir / "swin_cascade.py")
+ckpt_swin = str(args.swin_checkpoint.expanduser().resolve())
+
+for label, path in (
+    ("COCO annotations", annotation_file),
+    ("ConvNeXtV2 config", Path(cfg_conv)),
+    ("ConvNeXtV2 checkpoint", Path(ckpt_conv)),
+    ("Swin config", Path(cfg_swin)),
+    ("Swin checkpoint", Path(ckpt_swin)),
+):
+    if not path.is_file():
+        parser.error(f"{label} not found: {path}")
+if not Path(img_dir).is_dir():
+    parser.error(f"Validation image directory not found: {img_dir}")
+if output_dir.exists():
+    parser.error(f"Choose a new output directory: {output_dir}")
+
+import cv2
 import torch
 import numpy as np
 from mmdet.apis import DetInferencer
 from ensemble_boxes import weighted_boxes_fusion
-
-# ==========================================
-# 1. 사용자 설정 (경로 확인)
-# ==========================================
-img_dir = '/home/navin/Sachin/Semiconductor_Packaging/DsPCBSD+/Data_COCO/val2017/'
-save_dir = str(Path(os.environ['MAHIN_ENSEMBLE_RUN']) / 'images')
-
-cfg_conv = '/mnt/Navin_file/mahin_swincas_r194to/paper_training/runs/convnextv2_full48_K0wVNL/convnextv2_cascade.py'
-ckpt_conv = '/mnt/Navin_file/mahin_swincas_r194to/paper_training/runs/convnextv2_full48_K0wVNL/best_coco_bbox_mAP_epoch_36.pth'
-
-cfg_swin = '/mnt/Navin_file/mahin_swincas_r194to/paper_training/runs/swin_full48_ct7QGR/swin_cascade.py'
-ckpt_swin = '/mnt/Navin_file/mahin_swincas_r194to/paper_training/runs/swin_full48_ct7QGR/best_coco_bbox_mAP_epoch_39.pth'
+from ensemble_reporting import EnsembleReport
 
 CLASSES = ('SH', 'SP', 'SC', 'OP', 'MB', 'HB', 'CS', 'CFO', 'BMFO')
 colors = [(0,0,255), (0,255,0), (255,0,0), (0,255,255), (255,0,255), (255,255,0), (128,0,0), (0,128,0), (0,0,128)]
 
-os.makedirs(save_dir, exist_ok=True)
-
-# Added reporting only: preserve detections and evaluate the full COCO split.
-_spec = importlib.util.spec_from_file_location(
-    'mahin_ensemble_reporting', Path(__file__).with_name('ensemble_reporting.py'))
-_reporting = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_reporting)
-reporter = _reporting.EnsembleReport(
-    '/home/navin/Sachin/Semiconductor_Packaging/DsPCBSD+/Data_COCO/annotations/instances_val2017.json',
-    img_dir, Path(os.environ['MAHIN_ENSEMBLE_RUN']), CLASSES)
+save_dir = str(output_dir / "images")
+Path(save_dir).mkdir(parents=True)
+reporter = EnsembleReport(annotation_file, img_dir, output_dir, CLASSES)
 
 
 # ==========================================
@@ -61,9 +82,9 @@ def compute_eigen_cam(feature_map):
 # ==========================================
 # 3. 모델 로드 및 PyTorch Hook 부착
 # ==========================================
-print("🚀 두 모델을 GPU에 올리고 있습니다. 잠시만 기다려주세요...")
-inf_conv = DetInferencer(model=cfg_conv, weights=ckpt_conv, device='cuda:0')
-inf_swin = DetInferencer(model=cfg_swin, weights=ckpt_swin, device='cuda:0')
+print(f"Loading both detectors on {args.device}...")
+inf_conv = DetInferencer(model=cfg_conv, weights=ckpt_conv, device=args.device)
+inf_swin = DetInferencer(model=cfg_swin, weights=ckpt_swin, device=args.device)
 reporter.check_models(inf_conv.model, inf_swin.model)
 
 activation = {}
